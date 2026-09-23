@@ -7,7 +7,7 @@
 
 </div>
 
-<div align="center">JustBot is a competitive chess engine written in Rust, it's my attempt at learning the language while simultaneously working on something interesting to me; it has been a lot of fun and a huge learning experience and I hope to be able to continue working on it. This project has only been possible thanks to the wonderful open-source community. JustBot contains no LLM generated code.</div>
+<div align="center">JustBot is a competitive chess engine written in Rust, it's my attempt at learning the language while simultaneously working on something interesting to me; it has been a lot of fun and a huge learning experience and I hope to be able to continue working on it. This project has only been possible thanks to the wonderful open-source community.</div>
 
 ## Releases
 
@@ -66,6 +66,27 @@ make
 |  SoftNodes   |  false  |   --    | When a node limit is set, it will finish the current depth after hitting the limit rather than stopping instantly |
 | UCI_ShowWDL  |  true   |   --    |                              Displays the win/draw/loss probabilities in UCI output                               |
 | MoveOverhead |   50    |  2000   |                                         Adds overhead to the time manager                                         |
+
+## SPSA tuning
+
+This branch enables the `tuning` feature by default. The `uci` command lists tunable
+options and their bounds; `params` exports them in OpenBench SPSA format:
+
+```bash
+cargo build --release
+printf 'params\n' | ./target/release/justbot
+```
+
+Set parameters through UCI, for example `setoption name tm_base value 60`.
+Values are clamped to their advertised bounds. Time management parameters use
+integers divided by 1000, so `tm_base = 60` represents `0.06`. They cover clock
+allocation, increment usage, cyclic controls, node share, score trend, and move
+stability. `MoveOverhead` remains a separate UCI option measured in milliseconds.
+
+The NNUE output multiplier is tunable as `eval_scale` (default 400, range 250 to 550).
+
+Defaults match master. Build with `cargo build --release --no-default-features`
+to use fixed defaults and omit the tuning options.
 
 ## Acknowledgments
 

@@ -1,5 +1,5 @@
 use crate::{
-    nnue::{Aligned, L1, L2, L3, Parameters, Q, Q0, SCALE, accumulator::Accumulator},
+    nnue::{Aligned, L1, L2, L3, Parameters, Q, Q0, accumulator::Accumulator, eval_scale},
     types::Side,
 };
 
@@ -70,5 +70,5 @@ pub fn propagate_l3(l2_out: &Aligned<[i32; L3]>, bucket: usize, parameters: &Par
         sum += i64::from(l2_out[i]) * i64::from(weights[i]);
     }
 
-    ((sum * i64::from(SCALE)) / (Q as i64).pow(4)) as i32
+    ((sum * i64::from(eval_scale())) / (Q as i64).pow(4)) as i32
 }

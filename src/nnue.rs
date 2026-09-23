@@ -38,7 +38,7 @@ mod simd {
     pub use scalar::*;
 }
 
-const SCALE: i32 = 400;
+use crate::tools::parameters::eval_scale;
 
 const L1: usize = 1024;
 const L2: usize = 16;

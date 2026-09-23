@@ -1,3 +1,7 @@
+use crate::tools::parameters::*;
+#[cfg(feature = "stats")]
+use crate::track;
+use crate::types::*;
 use crate::{
     search::{
         data::{Report, SearchData, Status},
@@ -6,11 +10,6 @@ use crate::{
     },
     types::{stack::Stack, stackvec::StackVec},
 };
-
-#[cfg(feature = "stats")]
-use crate::track;
-
-use crate::types::*;
 
 pub mod data;
 pub mod movepicker;
@@ -44,11 +43,13 @@ impl NodeType for Root {
 }
 
 pub fn search_runner(data: &mut SearchData) {
+    data.lmr.init();
     data.network.full_refresh(&data.board);
     data.pv.clear(0);
     data.time.start_clock();
 
-    let mut delta = 25;
+    // The first iteration uses a full window.
+    let mut delta = init_delta();
     let mut alpha = -Score::INFINITY;
     let mut beta = Score::INFINITY;
 
@@ -94,15 +95,15 @@ pub fn search_runner(data: &mut SearchData) {
             // Failed Low
             alpha = (score - delta).max(-Score::INFINITY);
             beta = (alpha + delta).min(beta);
-            delta += 25 * delta / 128;
+            delta += fail_low_delta() * delta / 128;
             reduction = 0;
             continue;
         } else if score >= beta {
             // Failed High
             alpha = (beta - delta).max(alpha);
             beta = (score + delta).min(Score::INFINITY);
-            delta += 26 * delta / 128;
-            reduction = (reduction + 1).min(3);
+            delta += fail_high_delta() * delta / 128;
+            reduction = (reduction + 1).min(asp_fail_high_reduction());
             continue;
         }
 
@@ -136,11 +137,15 @@ pub fn search_runner(data: &mut SearchData) {
 
         let multiplier = || {
             let ratio = data.root_moves[0].nodes as f32 / data.nodes() as f32;
-            let node_tm = (3.055 - ratio * 2.38).max(0.548);
+            let node_tm = (node_tm_base() as f32 / 1000.0 - ratio * (node_tm_mult() as f32 / 1000.0))
+                .max(node_tm_min() as f32 / 1000.0);
 
             let diff = (data.prev_score - best_score) as f32;
-            let score_trend = (0.752 + 0.052 * diff).clamp(0.739, 1.581);
-            let m_stability = (1.223 - 0.045 * move_stability as f32).max(0.84);
+            let score_trend = (score_tm_base() as f32 / 1000.0 + (score_tm_mult() as f32 / 1000.0) * diff)
+                .clamp(score_tm_min() as f32 / 1000.0, score_tm_max() as f32 / 1000.0);
+            let m_stability = (move_tm_base() as f32 / 1000.0
+                - (move_tm_mult() as f32 / 1000.0) * move_stability as f32)
+                .max(move_tm_min() as f32 / 1000.0);
 
             node_tm * score_trend * m_stability
         };
@@ -151,7 +156,7 @@ pub fn search_runner(data: &mut SearchData) {
         }
 
         reduction = 0;
-        delta = 25;
+        delta = init_delta();
         alpha = (score - delta).max(-Score::INFINITY);
         beta = (score + delta).min(Score::INFINITY);
     }
@@ -255,11 +260,11 @@ pub fn search<Node: NodeType>(
             && tt_score >= beta
             && tt_move.is_quiet()
         {
-            let bonus = (231 * depth - 53).min(1180);
+            let bonus = (tt_cutoff_quiet_scale() * depth - tt_cutoff_quiet_offset()).min(tt_cutoff_quiet_max());
             data.quiet_history.update(data.board.threats(), stm, tt_move, bonus);
         }
 
-        if data.board.state.half_move_clock < 91 {
+        if (data.board.state.half_move_clock as i32) < tt_cutoff_halfmove() {
             return tt_score;
         }
     }
@@ -286,8 +291,8 @@ pub fn search<Node: NodeType>(
     };
 
     data.stack[ply].eval = static_eval;
-    data.stack[ply + 2].num_fail_highs = 0;
     data.stack[ply].complexity = correction.abs();
+    data.stack[ply + 2].num_fail_highs = 0;
 
     if !excluded && tt_entry.is_none() {
         data.shared.tt.add_entry(
@@ -316,25 +321,29 @@ pub fn search<Node: NodeType>(
 
     if !Node::ROOT && !in_check && !excluded && data.stack[ply - 1].eval != Score::NONE {
         // Update History Based on Evaluation Difference
-        if data.stack[ply - 1].m.is_quiet() && depth < 7 {
-            let value = 12 * -(static_eval + data.stack[ply - 1].eval);
-            let bonus = value.clamp(-58, 209);
+        if data.stack[ply - 1].m.is_quiet() && depth < eval_hist_depth() {
+            let value = eval_hist_scale() * -(static_eval + data.stack[ply - 1].eval);
+            let bonus = value.clamp(eval_hist_min(), eval_hist_max());
             data.quiet_history
                 .update(data.stack[ply - 1].threats, !stm, data.stack[ply - 1].m, bonus);
         }
 
         // Hindsight Extension
         if depth < MAX_PLY as i32
-            && data.stack[ply - 1].reduction.is_some_and(|r| r >= 3249)
-            && static_eval + data.stack[ply - 1].eval <= 5
+            && data.stack[ply - 1]
+                .reduction
+                .is_some_and(|r| r >= hindsight_ext_reduction())
+            && static_eval + data.stack[ply - 1].eval <= hindsight_ext_eval()
         {
             depth += 1;
         }
 
         // Hindsight Reduction
-        if depth >= 2
-            && data.stack[ply - 1].reduction.is_some_and(|r| r >= 2093)
-            && static_eval + data.stack[ply - 1].eval >= 214
+        if depth >= hindsight_red_depth()
+            && data.stack[ply - 1]
+                .reduction
+                .is_some_and(|r| r >= hindsight_red_reduction())
+            && static_eval + data.stack[ply - 1].eval >= hindsight_red_eval()
         {
             depth -= 1;
         }
@@ -345,8 +354,10 @@ pub fn search<Node: NodeType>(
         && !excluded
         && !in_check
         && tt_bound.is_none_or(|b| b != Bound::Lower)
-        && static_eval < alpha - 232 - 245 * depth * depth + 200 * !improving as i32
-        && alpha < 2112
+        && static_eval
+            < alpha - razoring_offset() - razoring_scale() * depth * depth
+                + razoring_not_improving() * !improving as i32
+        && alpha < razoring_max_alpha()
     {
         return quiesce::<Node>(data, alpha, beta, ply);
     }
@@ -355,25 +366,26 @@ pub fn search<Node: NodeType>(
     if !tt_pv
         && !in_check
         && !excluded
-        && static_eval >= beta + 90 * depth + 7 * depth * depth - 75 * improving as i32
+        && static_eval
+            >= beta + rfp_scale_1() * depth + rfp_scale_2() * depth * depth - rfp_improving() * improving as i32
         && !is_decisive(beta)
         && !is_decisive(static_eval)
     {
-        return ilerp::<1024>(static_eval, beta, 665);
+        return ilerp::<1024>(static_eval, beta, rfp_t());
     }
 
     // Null Move Pruning
     if cutnode
-        && depth >= 3
+        && depth >= nmp_depth()
         && !excluded
         && !in_check
         && ply as i32 >= data.nmp_min_ply
         && !data.board.only_king_and_pawns()
         && tt_bound.is_none_or(|b| b != Bound::Upper)
-        && static_eval >= beta + (215 - 1235 * depth / 128 - 68 * improving as i32).max(0)
+        && static_eval >= beta + (nmp_offset() - nmp_scale() * depth / 128 - nmp_improving() * improving as i32).max(0)
         && !data.stack[ply - 1].m.is_null()
     {
-        let r = 7 + depth * 140 / 623;
+        let r = nmp_base_r() + depth * nmp_r_scale() / nmp_r_div();
         data.stack[ply].conthistory = data.stack.sentinel();
         data.stack[ply].contcorrhistory = data.stack.sentinel();
         data.stack[ply].m = Move::NONE;
@@ -390,11 +402,12 @@ pub fn search<Node: NodeType>(
         }
 
         if score >= beta && !is_win(score) && !is_loss(score) {
-            if depth <= 13 || data.nmp_min_ply > 0 {
+            // Large tuned reductions can reach quiescence before verification.
+            if depth <= nmp_verify_depth() || depth <= r || data.nmp_min_ply > 0 {
                 return score;
             }
 
-            data.nmp_min_ply = ply as i32 + (depth - r) * 750 / 1024;
+            data.nmp_min_ply = ply as i32 + (depth - r) * nmp_verify_scale() / 1024;
             let verified_score = search::<NonPV>(data, depth - r, beta - 1, beta, ply, true);
             data.nmp_min_ply = 0;
 
@@ -409,8 +422,8 @@ pub fn search<Node: NodeType>(
     }
 
     // Prob Cut
-    let probcut_beta = beta + 263 - 53 * improving as i32;
-    if depth >= 3
+    let probcut_beta = beta + probcut_margin() - probcut_improving() * improving as i32;
+    if depth >= probcut_depth()
         && !is_decisive(beta)
         && tt_move.is_none_or(|m| !m.is_quiet())
         && tt_score.is_none_or(|s| s >= probcut_beta && !is_decisive(s))
@@ -430,7 +443,7 @@ pub fn search<Node: NodeType>(
             data.make_move(m, ply);
 
             let mut score = -quiesce::<NonPV>(data, -probcut_beta, -probcut_beta + 1, ply + 1);
-            let probcut_depth = (depth - 3).max(1);
+            let probcut_depth = (depth - probcut_reduction()).max(1);
 
             if score >= probcut_beta {
                 score = -search::<NonPV>(
@@ -467,24 +480,25 @@ pub fn search<Node: NodeType>(
     }
 
     // Internal Iterative Reduction (IIR)
-    if !Node::ROOT && depth >= 5 && tt_entry.is_none() {
-        depth -= 1;
+    if !Node::ROOT && depth >= iir_depth() && tt_entry.is_none() {
+        depth = (depth - iir_reduction()).max(1);
     }
 
     // Singular Extensions (SE)
     let mut extension = 0;
     if !Node::ROOT
         && !excluded
-        && depth >= 5
-        && tt_depth.is_some_and(|d| d >= depth - 3)
+        && depth >= se_depth()
+        && tt_depth.is_some_and(|d| d >= depth - se_tt_depth())
         && let Some(tt_move) = tt_move
         && let Some(tt_bound) = tt_bound
         && let Some(tt_score) = tt_score
         && !is_decisive(tt_score)
         && tt_bound != Bound::Upper
     {
-        let singular_depth = (depth - 1) / 2;
-        let singular_margin = 1018 * depth / 1024 + 1042 * depth / 1024 * (tt_pv && !Node::PV) as i32;
+        let singular_depth = (depth - se_depth_offset()) / se_depth_div();
+        let singular_margin =
+            depth * se_margin_scale() / 1024 + depth * se_margin_ttpv() / 1024 * (tt_pv && !Node::PV) as i32;
         let singular_beta = tt_score - singular_margin;
 
         data.stack[ply].excluded = tt_move;
@@ -498,15 +512,19 @@ pub fn search<Node: NodeType>(
         }
 
         if singular_score < singular_beta {
-            let double_margin = 10 + 145 * Node::PV as i32 + 52 * (Node::PV && !tt_was_pv) as i32;
-            let triple_margin = 97 + 362 * Node::PV as i32 + 57 * (Node::PV && !tt_was_pv) as i32;
+            let double_margin = se_double_base()
+                + se_double_pv() * Node::PV as i32
+                + se_double_new_pv() * (Node::PV && !tt_was_pv) as i32;
+            let triple_margin = se_triple_base()
+                + se_triple_pv() * Node::PV as i32
+                + se_triple_new_pv() * (Node::PV && !tt_was_pv) as i32;
             extension = 1
                 + (singular_score < singular_beta - double_margin) as i32
                 + (singular_score < singular_beta - triple_margin) as i32;
         }
         // Negative Extensions
         else if tt_score >= beta || cutnode {
-            extension -= 3;
+            extension -= se_neg_ext();
         }
     }
 
@@ -535,17 +553,19 @@ pub fn search<Node: NodeType>(
         let is_direct_check = data.board.is_direct_check(m);
         let is_quiet = m.is_quiet();
         let history = if is_quiet {
-            1054 * data.quiet_history.get(data.board.threats(), stm, m) / 1024
-                + 1004 * data.conthistory(m, ply, 1) / 1024
-                + 1058 * data.conthistory(m, ply, 2) / 1024
+            search_history_quiet() * data.quiet_history.get(data.board.threats(), stm, m) / 1024
+                + search_history_cont1() * data.conthistory(m, ply, 1) / 1024
+                + search_history_cont2() * data.conthistory(m, ply, 2) / 1024
         } else {
             let captured = data.board.piece_at_square(m.capture_square()).map(|p| p.kind());
-            1028 * data.noisy_history.get(
-                data.board.piece_at_square(m.from()),
-                m.to(),
-                captured,
-                data.board.threats(),
-            ) / 1024
+            search_history_noisy()
+                * data.noisy_history.get(
+                    data.board.piece_at_square(m.from()),
+                    m.to(),
+                    captured,
+                    data.board.threats(),
+                )
+                / 1024
         };
 
         if !Node::ROOT && !is_loss(best_score) {
@@ -554,15 +574,16 @@ pub fn search<Node: NodeType>(
                 && !is_direct_check
                 && !is_win(beta)
                 && is_quiet
-                && move_count as i32 > (2951 + (1296 + 262 * improving as i32) * depth * depth) / 1024
+                && move_count as i32
+                    > (lmp_base1() + (lmp_base2() + lmp_improving() * improving as i32) * depth * depth) / 1024
             {
                 skip_quiets = true;
                 continue;
             }
 
             // Futility Pruning (FP)
-            let futility = static_eval + 75 * depth + 158 + 63 * history / 1024;
-            if !in_check && !is_direct_check && is_quiet && depth < 14 && futility <= alpha {
+            let futility = static_eval + fp_scale() * depth + fp_offset() + fp_history() * history / 1024;
+            if !in_check && !is_direct_check && is_quiet && depth < fp_depth() && futility <= alpha {
                 if !is_decisive(best_score) && best_score < futility {
                     best_score = futility;
                 }
@@ -571,15 +592,19 @@ pub fn search<Node: NodeType>(
             }
 
             // History Pruning (HP)
-            if !in_check && is_quiet && depth <= 6 && history < -1508 * depth {
+            if !in_check && is_quiet && depth <= hp_depth() && history < hp_scale() * depth {
                 continue;
             }
 
             // Static Exchange Evaluation Pruning (SEE Pruning)
             let threshold = if is_quiet {
-                (-14 * depth * depth + 49 * depth + 34 - 30 * history / 1024).min(-1)
+                (main_see_quiet_scale() * depth * depth + main_see_quiet_scale2() * depth + main_see_quiet_offset()
+                    - main_see_quiet_history() * history / 1024)
+                    .min(main_see_quiet_max())
             } else {
-                (-12 * depth * depth - 33 * depth + 13 - 33 * history / 1024).min(-3)
+                (main_see_scale() * depth * depth - main_see_scale2() * depth + main_see_offset()
+                    - main_see_history() * history / 1024)
+                    .min(main_see_max())
             };
 
             if !in_check && !data.board.see(m, threshold) {
@@ -595,21 +620,22 @@ pub fn search<Node: NodeType>(
         let mut score = -Score::INFINITY;
 
         // Late Move Reductions (LMR)
-        if depth >= 2 && move_count > 1 {
-            let mut r = LMR_TABLE[is_quiet as usize][depth.min(127) as usize][move_count.min(63)];
-            r -= (1345 * correction.abs() + 448 * data.stack[ply - 1].complexity) / 1024;
-            r += 1231 * cutnode as i32;
-            r += 1927 * (cutnode && tt_move.is_none()) as i32;
-            r -= 1198 * tt_was_pv as i32;
-            r -= 564 * (tt_pv && tt_score.is_some_and(|s| s > alpha)) as i32;
-            r -= 554 * (tt_pv && tt_depth.is_some_and(|d| d >= depth)) as i32;
-            r -= 891 * is_direct_check as i32;
-            r += 189 * !improving as i32;
-            r += 480 * (tt_score.is_some_and(|s| s <= alpha)) as i32;
-            r += 283 * (tt_depth.is_some_and(|d| d < depth)) as i32;
-            r += 508 * (data.stack[ply + 1].num_fail_highs > 2) as i32;
-            r -= 451 * history / 4096;
-            r += 432;
+        if depth >= lmr_depth() && move_count as i32 > lmr_move_count() {
+            let mut r = data.lmr.base[is_quiet as usize][depth.min(127) as usize][move_count.min(63)];
+            r -= (lmr_corrplexity() * correction.abs() + lmr_parent_corrplexity() * data.stack[ply - 1].complexity)
+                / 1024;
+            r += lmr_cutnode() * cutnode as i32;
+            r += lmr_cutnode_no_tt() * (cutnode && tt_move.is_none()) as i32;
+            r -= lmr_ttpv() * tt_was_pv as i32;
+            r -= lmr_ttpv_score() * (tt_pv && tt_score.is_some_and(|s| s > alpha)) as i32;
+            r -= lmr_ttpv_depth() * (tt_pv && tt_depth.is_some_and(|d| d >= depth)) as i32;
+            r -= lmr_direct_check() * is_direct_check as i32;
+            r += lmr_improving() * !improving as i32;
+            r += lmr_tt_score() * (tt_score.is_some_and(|s| s <= alpha)) as i32;
+            r += lmr_tt_depth() * (tt_depth.is_some_and(|d| d < depth)) as i32;
+            r += lmr_fail_highs() * (data.stack[ply + 1].num_fail_highs > lmr_fail_high_count()) as i32;
+            r -= lmr_history() * history / 4096;
+            r += lmr_offset();
 
             let reduction = r / 1024;
             let reduced_depth = (new_depth - reduction).max(1) + Node::PV as i32;
@@ -619,8 +645,8 @@ pub fn search<Node: NodeType>(
             data.stack[ply].reduction = None;
 
             if score > alpha {
-                let do_deeper = score > best_score + 46;
-                let do_shallower = score < best_score + 10;
+                let do_deeper = score > best_score + lmr_deeper_margin();
+                let do_shallower = score < best_score + lmr_shallower_margin();
 
                 new_depth += do_deeper as i32 - do_shallower as i32;
 
@@ -721,14 +747,29 @@ pub fn search<Node: NodeType>(
     if let Some(m) = best_move {
         let is_quiet = m.is_quiet();
 
-        let quiet_bonus = (279 * depth).min(916) - 123 - 100 * cutnode as i32;
-        let quiet_malus = (301 * depth).min(939) - 105 - 60 * (bound == Bound::Lower) as i32 - 6 * move_count as i32;
+        let quiet_bonus = (hist_quiet_bonus_mult() * depth).min(hist_quiet_bonus_max())
+            - hist_quiet_bonus_base()
+            - hist_quiet_bonus_cutnode() * cutnode as i32;
+        let quiet_malus = (hist_quiet_malus_mult() * depth).min(hist_quiet_malus_max())
+            - hist_quiet_malus_base()
+            - hist_quiet_malus_lower() * (bound == Bound::Lower) as i32
+            - hist_quiet_malus_move_count() * move_count as i32;
 
-        let noisy_bonus = (244 * depth).min(1065) - 102 - 50 * cutnode as i32;
-        let noisy_malus = (290 * depth).min(1045) - 131 - 60 * (bound == Bound::Lower) as i32 - 6 * move_count as i32;
+        let noisy_bonus = (hist_noisy_bonus_mult() * depth).min(hist_noisy_bonus_max())
+            - hist_noisy_bonus_base()
+            - hist_noisy_bonus_cutnode() * cutnode as i32;
+        let noisy_malus = (hist_noisy_malus_mult() * depth).min(hist_noisy_malus_max())
+            - hist_noisy_malus_base()
+            - hist_noisy_malus_lower() * (bound == Bound::Lower) as i32
+            - hist_noisy_malus_move_count() * move_count as i32;
 
-        let cont_bonus = (302 * depth).min(1069) - 77 - 50 * cutnode as i32;
-        let cont_malus = (331 * depth).min(1108) - 106 - 60 * (bound == Bound::Lower) as i32 - 6 * move_count as i32;
+        let cont_bonus = (hist_cont_bonus_mult() * depth).min(hist_cont_bonus_max())
+            - hist_cont_bonus_base()
+            - hist_cont_bonus_cutnode() * cutnode as i32;
+        let cont_malus = (hist_cont_malus_mult() * depth).min(hist_cont_malus_max())
+            - hist_cont_malus_base()
+            - hist_cont_malus_lower() * (bound == Bound::Lower) as i32
+            - hist_cont_malus_move_count() * move_count as i32;
 
         let threats = data.board.threats();
 
@@ -763,13 +804,13 @@ pub fn search<Node: NodeType>(
 
     // Prior Countermove Bonus
     if !Node::ROOT && bound == Bound::Upper && data.stack[ply - 1].m.is_quiet() {
-        let bonus = (118 * depth - 76).min(1177);
+        let bonus = (pcm_scale() * depth - pcm_offset()).min(pcm_max());
         data.quiet_history
             .update(data.stack[ply - 1].threats, !stm, data.stack[ply - 1].m, bonus);
     }
 
     if best_score >= beta && !is_decisive(best_score) && !is_decisive(beta) {
-        best_score = (best_score * depth + beta) / (depth + 1);
+        best_score = (best_score * depth + beta * cutoff_soften_weight()) / (depth + cutoff_soften_weight());
     }
 
     if !excluded {
@@ -886,7 +927,7 @@ pub fn quiesce<Node: NodeType>(data: &mut SearchData, mut alpha: i32, beta: i32,
     // Stand Pat
     if best_score >= beta {
         if !is_decisive(best_score) && !is_decisive(beta) {
-            best_score = ilerp::<1024>(best_score, beta, 797);
+            best_score = ilerp::<1024>(best_score, beta, qsearch_standpat_t());
         }
 
         if tt_entry.is_none() {
@@ -926,12 +967,12 @@ pub fn quiesce<Node: NodeType>(data: &mut SearchData, mut alpha: i32, beta: i32,
 
         if !is_loss(best_score) {
             // Late Move Pruning (LMP)
-            if move_count >= 3 && !data.board.is_direct_check(m) {
+            if move_count >= qsearch_lmp() && !data.board.is_direct_check(m) {
                 break;
             }
 
             // Static Exchange Evaluation Pruning (SEE Pruning)
-            if !data.board.see(m, -49) {
+            if !data.board.see(m, qsearch_see()) {
                 continue;
             }
         }
@@ -978,7 +1019,7 @@ pub fn quiesce<Node: NodeType>(data: &mut SearchData, mut alpha: i32, beta: i32,
         let to = m.to();
         let captured = data.board.piece_at_square(m.capture_square()).map(|e| e.kind());
         data.noisy_history
-            .update(piece, to, captured, data.board.threats(), 117);
+            .update(piece, to, captured, data.board.threats(), qsearch_hist_bonus());
     }
 
     data.shared.tt.add_entry(

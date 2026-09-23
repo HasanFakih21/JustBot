@@ -1,3 +1,5 @@
+use crate::tools::parameters::*;
+
 use std::cmp::max;
 
 use crate::attacks::BETWEEN;
@@ -92,17 +94,19 @@ impl Board {
             material += self.state.pieces[piece].count_bits() as i32 * piece_scale(piece);
         }
 
-        static_eval * (24058 + material) / 32768 * (197 - self.state.half_move_clock as i32) / 197
+        static_eval * (mat_scale_base() + material) / 32768
+            * (eval_halfmove_scale() - self.state.half_move_clock as i32)
+            / eval_halfmove_scale()
     }
 }
 
 pub fn piece_scale(piece: Piece) -> i32 {
     match piece {
-        Piece::Pawn => 56,
-        Piece::Knight => 416,
-        Piece::Bishop => 443,
-        Piece::Rook => 647,
-        Piece::Queen => 1274,
+        Piece::Pawn => mat_scale_pawn(),
+        Piece::Knight => mat_scale_knight(),
+        Piece::Bishop => mat_scale_bishop(),
+        Piece::Rook => mat_scale_rook(),
+        Piece::Queen => mat_scale_queen(),
         Piece::King => 0,
     }
 }
