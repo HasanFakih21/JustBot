@@ -93,6 +93,7 @@ tunable_params! {
     tm_fm_mult = 35, 20..=50, true;
     tm_hard_scale = 740, 500..=1000, true;
     tm_inc_scale = 771, 500..=1000, true;
+    // Cyclic controls are UCI options but excluded from the OpenBench run.
     tm_cyclic_soft_scale = 1000, 500..=2000, false;
     tm_cyclic_hard_scale = 5000, 2000..=8000, false;
 
