@@ -65,7 +65,7 @@ make
 |   Minimal    |  false  |   --    |                                                Minimal UCI output                                                 |
 |  SoftNodes   |  false  |   --    | When a node limit is set, it will finish the current depth after hitting the limit rather than stopping instantly |
 | UCI_ShowWDL  |  true   |   --    |                              Displays the win/draw/loss probabilities in UCI output                               |
-| MoveOverhead |   50    |  2000   |                              Time reserved per move in milliseconds for communication overhead                               |
+| MoveOverhead |   50    |  2000   |                         Time reserved per move in milliseconds for communication overhead                         |
 
 ## SPSA tuning
 
