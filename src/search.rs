@@ -337,6 +337,13 @@ pub fn search<Node: NodeType>(
         {
             depth -= 1;
         }
+
+        if depth >= 3
+            && data.stack[ply - 2].reduction.is_some_and(|r| r >= 3093)
+            && static_eval + data.stack[ply - 2].eval >= 214
+        {
+            depth -= 1;
+        }
     }
 
     // Razoring
