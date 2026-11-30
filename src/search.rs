@@ -613,6 +613,11 @@ pub fn search<Node: NodeType>(
             let reduction = r / 1024;
             let reduced_depth = (new_depth - reduction).max(1) + Node::PV as i32;
 
+            if r >= 5000 {
+                data.unmake_move();
+                continue;
+            }
+
             data.stack[ply].reduction = Some(r);
             score = -search::<NonPV>(data, reduced_depth, -alpha - 1, -alpha, ply + 1, true);
             data.stack[ply].reduction = None;
