@@ -45,6 +45,7 @@ pub struct PlyData {
     pub excluded: Move,
     pub reduction: Option<i32>,
     pub threats: BitBoard,
+    pub complexity: i32,
     pub num_fail_highs: i32,
 }
 
@@ -59,6 +60,7 @@ impl Default for PlyData {
             excluded: Move::NONE,
             reduction: None,
             threats: BitBoard(0),
+            complexity: 0,
             num_fail_highs: 0,
         }
     }
