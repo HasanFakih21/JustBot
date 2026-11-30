@@ -519,6 +519,7 @@ pub fn search<Node: NodeType>(
     let mut quiets_searched = StackVec::<Move, 32>::new();
     let mut noisies_searched = StackVec::<Move, 32>::new();
     let mut skip_quiets = false;
+    let mut move_search_count = 0;
 
     while let Some(m) = move_picker.next(data, skip_quiets, ply) {
         if Node::ROOT && !data.root_moves.iter().any(|rm| rm.m == m) {
@@ -530,6 +531,7 @@ pub fn search<Node: NodeType>(
         }
 
         move_count += 1;
+        move_search_count = 0;
 
         let is_direct_check = data.board.is_direct_check(m);
         let is_quiet = m.is_quiet();
@@ -615,6 +617,7 @@ pub fn search<Node: NodeType>(
 
             data.stack[ply].reduction = Some(r);
             score = -search::<NonPV>(data, reduced_depth, -alpha - 1, -alpha, ply + 1, true);
+            move_search_count += 1;
             data.stack[ply].reduction = None;
 
             if score > alpha {
@@ -625,15 +628,18 @@ pub fn search<Node: NodeType>(
 
                 if reduced_depth < new_depth {
                     score = -search::<NonPV>(data, new_depth, -alpha - 1, -alpha, ply + 1, !cutnode);
+                    move_search_count += 1;
                 }
             }
         } else if !Node::PV || move_count > 1 {
             score = -search::<NonPV>(data, new_depth, -alpha - 1, -alpha, ply + 1, !cutnode);
+            move_search_count += 1;
         }
 
         // Principal Variation Search (PVS)
         if Node::PV && (move_count == 1 || score > alpha) {
             score = -search::<PV>(data, new_depth, -beta, -alpha, ply + 1, false);
+            move_search_count += 1;
         }
 
         // Unmake Move
@@ -746,7 +752,7 @@ pub fn search<Node: NodeType>(
                 data.update_conthistories(piece, to, ply, -cont_malus);
             }
 
-            if best_score >= beta {
+            if best_score >= beta && move_search_count > 1 {
                 let bonus = (350 * depth).min(1400) - 100;
                 data.update_conthistories(piece, to, ply, bonus);
             }
