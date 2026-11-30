@@ -745,6 +745,11 @@ pub fn search<Node: NodeType>(
                 data.quiet_history.update(threats, stm, *quiet_move, -quiet_malus);
                 data.update_conthistories(piece, to, ply, -cont_malus);
             }
+
+            if best_score >= beta {
+                let bonus = (350 * depth).min(1400) - 100;
+                data.update_conthistories(piece, to, ply, bonus);
+            }
         } else {
             let piece = data.board.piece_at_square(m.from());
             let to = m.to();
