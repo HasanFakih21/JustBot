@@ -314,8 +314,6 @@ pub fn search<Node: NodeType>(
 
     let improving = improvement > 0;
 
-    let complexity_delta = data.stack[ply - 1].complexity - correction.abs();
-
     if !Node::ROOT && !in_check && !excluded && data.stack[ply - 1].eval != Score::NONE {
         // Update History Based on Evaluation Difference
         if data.stack[ply - 1].m.is_quiet() && depth < 7 {
@@ -600,6 +598,7 @@ pub fn search<Node: NodeType>(
         if depth >= 2 && move_count > 1 {
             let mut r = LMR_TABLE[is_quiet as usize][depth.min(127) as usize][move_count.min(63)];
             r -= 1793 * correction.abs() / 1024;
+            r -= 1203 * data.stack[ply - 1].complexity / 1024;
             r += 1231 * cutnode as i32;
             r += 1927 * (cutnode && tt_move.is_none()) as i32;
             r -= 1198 * tt_was_pv as i32;
@@ -607,7 +606,6 @@ pub fn search<Node: NodeType>(
             r -= 554 * (tt_pv && tt_depth.is_some_and(|d| d >= depth)) as i32;
             r -= 891 * is_direct_check as i32;
             r += 189 * !improving as i32;
-            r -= 400 * (complexity_delta > 0) as i32;
             r += 480 * (tt_score.is_some_and(|s| s <= alpha)) as i32;
             r += 283 * (tt_depth.is_some_and(|d| d < depth)) as i32;
             r += 508 * (data.stack[ply + 1].num_fail_highs > 2) as i32;
