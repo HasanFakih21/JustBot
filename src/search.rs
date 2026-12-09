@@ -358,7 +358,7 @@ pub fn search<Node: NodeType>(
         && !is_decisive(beta)
         && !is_decisive(static_eval)
     {
-        return ilerp::<1024>(static_eval, beta, 665);
+        return quiesce::<Node>(data, alpha, beta, ply);
     }
 
     // Null Move Pruning
