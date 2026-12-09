@@ -355,6 +355,7 @@ pub fn search<Node: NodeType>(
         && !in_check
         && !excluded
         && static_eval >= beta + 90 * depth + 7 * depth * depth - 75 * improving as i32
+        && tt_move.is_none_or(|m| m.is_quiet())
         && !is_decisive(beta)
         && !is_decisive(static_eval)
     {
