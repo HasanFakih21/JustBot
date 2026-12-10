@@ -721,13 +721,13 @@ pub fn search<Node: NodeType>(
         let is_quiet = m.is_quiet();
 
         let quiet_bonus = (279 * depth).min(916) - 223;
-        let quiet_malus = (301 * depth).min(939) - 215;
+        let quiet_malus = (301 * depth).min(939) - 105 - 60 * (bound == Bound::Lower) as i32 - 6 * move_count as i32;
 
         let noisy_bonus = (244 * depth).min(1065) - 202;
-        let noisy_malus = (290 * depth).min(1045) - 281;
+        let noisy_malus = (290 * depth).min(1045) - 131 - 60 * (bound == Bound::Lower) as i32 - 6 * move_count as i32;
 
         let cont_bonus = (302 * depth).min(1069) - 177;
-        let cont_malus = (331 * depth).min(1108) - 276;
+        let cont_malus = (331 * depth).min(1108) - 106 - 60 * (bound == Bound::Lower) as i32 - 6 * move_count as i32;
 
         let threats = data.board.threats();
 
