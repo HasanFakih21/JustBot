@@ -633,6 +633,10 @@ pub fn search<Node: NodeType>(
 
         // Principal Variation Search (PVS)
         if Node::PV && (move_count == 1 || score > alpha) {
+            if tt_move.is_some_and(|tt_move| tt_move == m) && tt_depth.is_some_and(|d| d > 1) {
+                new_depth = new_depth.max(1);
+            }
+
             score = -search::<PV>(data, new_depth, -beta, -alpha, ply + 1, false);
         }
 
