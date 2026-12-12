@@ -465,6 +465,20 @@ pub fn search<Node: NodeType>(
         }
     }
 
+    // Small Probcut
+    let probcut_beta = beta + 400;
+    if !excluded
+        && !in_check
+        && tt_bound.is_some_and(|b| b != Bound::Upper)
+        && tt_depth.is_some_and(|d| d >= depth - 4)
+        && !is_decisive(beta)
+        && let Some(tt_score) = tt_score
+        && !is_decisive(tt_score)
+        && tt_score >= probcut_beta
+    {
+        return probcut_beta;
+    }
+
     // Internal Iterative Reduction (IIR)
     if !Node::ROOT && depth >= 5 && tt_entry.is_none() {
         depth -= 1;
