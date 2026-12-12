@@ -600,6 +600,8 @@ pub fn search<Node: NodeType>(
             r += 1231 * cutnode as i32;
             r += 1927 * (cutnode && tt_move.is_none()) as i32;
             r -= 1198 * tt_was_pv as i32;
+            r += 2400 * is_quiet as i32;
+            r += 1600 * !is_quiet as i32;
             r -= 564 * (tt_pv && tt_score.is_some_and(|s| s > alpha)) as i32;
             r -= 554 * (tt_pv && tt_depth.is_some_and(|d| d >= depth)) as i32;
             r -= 891 * is_direct_check as i32;
