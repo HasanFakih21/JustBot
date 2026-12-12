@@ -511,6 +511,7 @@ pub fn search<Node: NodeType>(
 
     let mut move_count = 0;
     let mut best_score = -Score::INFINITY;
+    let mut best_score_diff = 0;
     let mut best_move: Option<Move> = None;
     // Fail-high means score is atleast this good so lower-bound/Fail-low means the score is an upper bound
     let mut bound = Bound::Upper;
@@ -674,6 +675,7 @@ pub fn search<Node: NodeType>(
         }
 
         if score > best_score {
+            best_score_diff = (score - best_score).min(1200);
             best_score = score;
 
             if score > alpha {
@@ -720,13 +722,13 @@ pub fn search<Node: NodeType>(
     if let Some(m) = best_move {
         let is_quiet = m.is_quiet();
 
-        let quiet_bonus = (279 * depth).min(916) - 123 - 100 * cutnode as i32;
+        let quiet_bonus = (279 * depth).min(916) - 123 - 100 * cutnode as i32 + best_score_diff;
         let quiet_malus = (301 * depth).min(939) - 105 - 60 * (bound == Bound::Lower) as i32 - 6 * move_count as i32;
 
-        let noisy_bonus = (244 * depth).min(1065) - 102 - 50 * cutnode as i32;
+        let noisy_bonus = (244 * depth).min(1065) - 102 - 50 * cutnode as i32 + best_score_diff;
         let noisy_malus = (290 * depth).min(1045) - 131 - 60 * (bound == Bound::Lower) as i32 - 6 * move_count as i32;
 
-        let cont_bonus = (302 * depth).min(1069) - 77 - 50 * cutnode as i32;
+        let cont_bonus = (302 * depth).min(1069) - 77 - 50 * cutnode as i32 + best_score_diff;
         let cont_malus = (331 * depth).min(1108) - 106 - 60 * (bound == Bound::Lower) as i32 - 6 * move_count as i32;
 
         let threats = data.board.threats();
