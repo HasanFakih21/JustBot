@@ -722,13 +722,13 @@ pub fn search<Node: NodeType>(
     if let Some(m) = best_move {
         let is_quiet = m.is_quiet();
 
-        let quiet_bonus = (279 * depth).min(916) - 123 - 100 * cutnode as i32 + 16 * best_score_diff / 128;
+        let quiet_bonus = (129 * depth).min(916) - 49 - 80 * cutnode as i32 + 16 * best_score_diff / 128;
         let quiet_malus = (301 * depth).min(939) - 105 - 60 * (bound == Bound::Lower) as i32 - 6 * move_count as i32;
 
-        let noisy_bonus = (244 * depth).min(1065) - 102 - 50 * cutnode as i32 + 16 * best_score_diff / 128;
+        let noisy_bonus = (144 * depth).min(1065) - 50 - 30 * cutnode as i32 + 16 * best_score_diff / 128;
         let noisy_malus = (290 * depth).min(1045) - 131 - 60 * (bound == Bound::Lower) as i32 - 6 * move_count as i32;
 
-        let cont_bonus = (302 * depth).min(1069) - 77 - 50 * cutnode as i32 + 16 * best_score_diff / 128;
+        let cont_bonus = (222 * depth).min(1069) - 77 - 50 * cutnode as i32 + 16 * best_score_diff / 128;
         let cont_malus = (331 * depth).min(1108) - 106 - 60 * (bound == Bound::Lower) as i32 - 6 * move_count as i32;
 
         let threats = data.board.threats();
