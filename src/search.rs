@@ -279,7 +279,18 @@ pub fn search<Node: NodeType>(
         && e.eval() != Score::NONE
     {
         raw_eval = e.eval();
-        static_eval = raw_eval + correction;
+        if let Some(tt_score) = tt_score
+            && tt_score != Score::NONE
+            && tt_bound.is_some_and(|b| match b {
+                Bound::Upper => tt_score < raw_eval,
+                Bound::Lower => tt_score > raw_eval,
+                _ => true,
+            })
+        {
+            static_eval = tt_score;
+        } else {
+            static_eval = raw_eval + correction;
+        }
     } else {
         raw_eval = data.network.evaluate(&data.board);
         static_eval = raw_eval + correction;
