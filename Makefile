@@ -26,3 +26,6 @@ check-all:
 	RUSTFLAGS="-C target-cpu=x86-64-v2" cargo check
 	RUSTFLAGS="-C target-cpu=x86-64-v3" cargo check
 	RUSTFLAGS="-C target-cpu=x86-64-v4" cargo check
+
+stats:
+	cargo rustc --release --features stats --bin justbot -- --emit link=$(NAME)
