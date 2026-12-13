@@ -344,7 +344,7 @@ pub fn search<Node: NodeType>(
         && !excluded
         && !in_check
         && tt_bound.is_none_or(|b| b != Bound::Lower)
-        && static_eval < alpha - 232 - 245 * depth * depth
+        && static_eval < alpha - 232 - 245 * depth * depth + 200 * !improving as i32
         && alpha < 2112
     {
         return quiesce::<Node>(data, alpha, beta, ply);
