@@ -118,6 +118,11 @@ impl MovePicker {
             }
 
             score += data.noisy_history.get(piece, to, captured, threats) / 9;
+
+            if data.board.king_in_check() {
+                score += 200000 - 20000 * piece.unwrap().kind() as i32;
+            }
+
             entry.score = score;
         }
     }
