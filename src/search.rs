@@ -369,7 +369,7 @@ pub fn search<Node: NodeType>(
         && ply as i32 >= data.nmp_min_ply
         && !data.board.only_king_and_pawns()
         && tt_bound.is_none_or(|b| b != Bound::Upper)
-        && static_eval >= beta + (215 - 1235 * depth / 128 - 68 * improving as i32).max(0)
+        && static_eval >= beta + (215 - 1235 * depth / 128 - 68 * improvement as i32 / 1024).max(0)
         && !data.stack[ply - 1].m.is_null()
     {
         let r = 7 + depth * 140 / 623;
