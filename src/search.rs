@@ -508,6 +508,10 @@ pub fn search<Node: NodeType>(
             extension -= 3;
         }
     }
+    // Low-Depth Singular Extension (LDSE)
+    else if depth <= 6 && !in_check && static_eval <= alpha - 50 && tt_bound.is_some_and(|b| b == Bound::Lower) {
+        extension = 1;
+    }
 
     let mut move_count = 0;
     let mut best_score = -Score::INFINITY;
