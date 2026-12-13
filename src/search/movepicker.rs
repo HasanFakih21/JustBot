@@ -113,9 +113,11 @@ impl MovePicker {
             let piece = data.board.piece_at_square(mv.from());
             let to = mv.to();
             let captured = data.board.piece_at_square(mv.capture_square()).map(|e| e.kind());
-            if let OptionPiece::Some(p) = captured {
-                score += see::value(p)
-            }
+
+            score += match captured {
+                OptionPiece::Some(p) => see::value(p),
+                OptionPiece::None => 0,
+            };
 
             score += data.noisy_history.get(piece, to, captured, threats) / 9;
             entry.score = score;
