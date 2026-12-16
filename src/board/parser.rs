@@ -110,20 +110,26 @@ impl Board {
 
     fn parse_castling(&mut self, castling_rights: &str) {
         for c in castling_rights.chars() {
-            if matches!(c.to_ascii_uppercase(), 'A'..='H') {
-                let side = if c.is_ascii_uppercase() { Side::White } else { Side::Black };
-                let file = File::from(c.to_ascii_uppercase() as u8 - b'A');
-                let rook_square = (file.to_bb() & HOME_RANK[side].to_bb()).least_sig_bit().unwrap();
-                let king_square = self.king_square(side);
-                let dir = if rook_square > king_square { Castling::KING_SIDE } else { Castling::QUEEN_SIDE };
-                self.castling_rooks[side][dir] = rook_square;
-                let mask = Castling::KINDS[side][dir] as u8;
-                self.state.castling_rights.set(mask);
-            } else if matches!(c.to_ascii_uppercase(), 'K' | 'Q') {
-                self.state.castling_rights.set(Castling::from(c) as u8);
-            } else {
-                continue;
-            }
+            let side = if c.is_ascii_uppercase() { Side::White } else { Side::Black };
+            let rooks = self.piece_bb(side, Piece::Rook) & HOME_RANK[side].to_bb();
+            let king_square = self.king_square(side);
+
+            let rook_square = match c.to_ascii_uppercase() {
+                'K' => rooks.filter(|&sq| sq > king_square).last(),
+                'Q' => rooks.filter(|&sq| sq < king_square).next(),
+                'A'..='H' => {
+                    let file = File::from(c.to_ascii_uppercase() as u8 - b'A');
+                    (file.to_bb() & rooks).least_sig_bit()
+                }
+                _ => continue,
+            };
+
+            let Some(rook_square) = rook_square else { continue };
+            let dir = if rook_square > king_square { Castling::KING_SIDE } else { Castling::QUEEN_SIDE };
+
+            self.castling_rooks[side][dir] = rook_square;
+            let mask = Castling::KINDS[side][dir] as u8;
+            self.state.castling_rights.set(mask);
         }
     }
 
