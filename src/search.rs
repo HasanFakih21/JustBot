@@ -603,6 +603,7 @@ pub fn search<Node: NodeType>(
             r -= 564 * (tt_pv && tt_score.is_some_and(|s| s > alpha)) as i32;
             r -= 554 * (tt_pv && tt_depth.is_some_and(|d| d >= depth)) as i32;
             r -= 891 * is_direct_check as i32;
+            r -= 800 * in_check as i32;
             r += 189 * !improving as i32;
             r += 480 * (tt_score.is_some_and(|s| s <= alpha)) as i32;
             r += 283 * (tt_depth.is_some_and(|d| d < depth)) as i32;
