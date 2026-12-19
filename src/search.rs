@@ -287,6 +287,7 @@ pub fn search<Node: NodeType>(
 
     data.stack[ply].eval = static_eval;
     data.stack[ply + 2].num_fail_highs = 0;
+    data.stack[ply].complexity = correction.abs();
 
     if !excluded && tt_entry.is_none() {
         data.shared.tt.add_entry(
@@ -596,7 +597,7 @@ pub fn search<Node: NodeType>(
         // Late Move Reductions (LMR)
         if depth >= 2 && move_count > 1 {
             let mut r = LMR_TABLE[is_quiet as usize][depth.min(127) as usize][move_count.min(63)];
-            r -= 1793 * correction.abs() / 1024;
+            r -= (1345 * correction.abs() + 448 * data.stack[ply - 1].complexity) / 1024;
             r += 1231 * cutnode as i32;
             r += 1927 * (cutnode && tt_move.is_none()) as i32;
             r -= 1198 * tt_was_pv as i32;
