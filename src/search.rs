@@ -535,9 +535,10 @@ pub fn search<Node: NodeType>(
         let is_direct_check = data.board.is_direct_check(m);
         let is_quiet = m.is_quiet();
         let history = if is_quiet {
-            1054 * data.quiet_history.get(data.board.threats(), stm, m) / 1024
-                + 1004 * data.conthistory(m, ply, 1) / 1024
-                + 1058 * data.conthistory(m, ply, 2) / 1024
+            794 * data.quiet_history.get(data.board.threats(), stm, m) / 1024
+                + 744 * data.conthistory(m, ply, 1) / 1024
+                + 799 * data.conthistory(m, ply, 2) / 1024
+                + 779 * data.conthistory(m, ply, 4) / 1024
         } else {
             let captured = data.board.piece_at_square(m.capture_square()).map(|p| p.kind());
             1028 * data.noisy_history.get(
