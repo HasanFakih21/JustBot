@@ -608,8 +608,15 @@ pub fn search<Node: NodeType>(
             r += 480 * (tt_score.is_some_and(|s| s <= alpha)) as i32;
             r += 283 * (tt_depth.is_some_and(|d| d < depth)) as i32;
             r += 508 * (data.stack[ply + 1].num_fail_highs > 2) as i32;
-            r -= 451 * history / 4096;
             r += 432;
+
+            if is_quiet {
+                r += 2400;
+                r -= 170 * history / 1024;
+            } else {
+                r += 160;
+                r -= 130 * history / 1024;
+            }
 
             let reduction = r / 1024;
             let reduced_depth = (new_depth - reduction).max(1) + Node::PV as i32;
