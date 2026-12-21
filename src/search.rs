@@ -342,7 +342,7 @@ pub fn search<Node: NodeType>(
         // Hindsight Complexity
         if depth < MAX_PLY as i32
             && data.stack[ply - 1].reduction.is_some_and(|r| r >= 3003)
-            && correction.abs() >= data.stack[ply - 1].complexity + 45
+            && correction.abs() >= data.stack[ply - 1].complexity + 200
         {
             depth += 1;
         }
