@@ -316,7 +316,7 @@ pub fn search<Node: NodeType>(
 
     if !Node::ROOT && !in_check && !excluded && data.stack[ply - 1].eval != Score::NONE {
         // Update History Based on Evaluation Difference
-        if data.stack[ply - 1].m.is_quiet() && depth < 7 {
+        if data.stack[ply - 1].m.is_quiet() {
             let value = 12 * -(static_eval + data.stack[ply - 1].eval);
             let bonus = value.clamp(-58, 209);
             data.quiet_history
