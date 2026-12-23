@@ -332,9 +332,10 @@ pub fn search<Node: NodeType>(
         }
 
         // Hindsight Reduction
-        if depth >= 2
-            && data.stack[ply - 1].reduction.is_some_and(|r| r >= 2093)
-            && static_eval + data.stack[ply - 1].eval >= 214
+        if !tt_pv
+            && depth >= 2
+            && data.stack[ply - 1].reduction.is_some_and(|r| r > 0)
+            && static_eval + data.stack[ply - 1].eval >= 50
         {
             depth -= 1;
         }
