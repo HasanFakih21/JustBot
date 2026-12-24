@@ -11,7 +11,7 @@ pub fn activate_features(acc: &Accumulator, stm: Side) -> Aligned<[u8; L1]> {
     let mut output = Aligned::new([0; L1]);
 
     let zero = simd::splat_i16(0);
-    let one = simd::splat_i16(Q0 as i16);
+    let one = simd::splat_i16(Q0);
 
     unsafe {
         for flip in [0, 1] {

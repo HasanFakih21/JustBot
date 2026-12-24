@@ -111,12 +111,12 @@ impl Board {
     fn parse_castling(&mut self, castling_rights: &str) {
         for c in castling_rights.chars() {
             let side = if c.is_ascii_uppercase() { Side::White } else { Side::Black };
-            let rooks = self.piece_bb(side, Piece::Rook) & HOME_RANK[side].to_bb();
+            let mut rooks = self.piece_bb(side, Piece::Rook) & HOME_RANK[side].to_bb();
             let king_square = self.king_square(side);
 
             let rook_square = match c.to_ascii_uppercase() {
                 'K' => rooks.filter(|&sq| sq > king_square).last(),
-                'Q' => rooks.filter(|&sq| sq < king_square).next(),
+                'Q' => rooks.find(|&sq| sq < king_square),
                 'A'..='H' => {
                     let file = File::from(c.to_ascii_uppercase() as u8 - b'A');
                     (file.to_bb() & rooks).least_sig_bit()
