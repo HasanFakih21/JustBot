@@ -70,7 +70,8 @@ make
 ## SPSA tuning
 
 This branch enables the `tuning` feature by default. The `uci` command lists tunable
-options and their bounds; `params` exports them in OpenBench SPSA format:
+options and their bounds. The `params` command exports 191 parameters in OpenBench
+SPSA format. The two cyclic time scales are available only through UCI.
 
 ```bash
 cargo build --release
