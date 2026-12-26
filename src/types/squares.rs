@@ -1,6 +1,7 @@
 use std::{
     fmt::Display,
     ops::{BitXor, Index, IndexMut},
+    str::FromStr,
 };
 
 use crate::types::{A_FILE, BitBoard, RANK_1};
@@ -41,6 +42,24 @@ impl TryFrom<i8> for Square {
         } else {
             Err(InvalidSquare)
         }
+    }
+}
+
+impl FromStr for Square {
+    type Err = InvalidSquare;
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
+        let mut i = value.chars();
+        let mut file = i.next().ok_or(InvalidSquare)? as u8;
+        let mut rank = i.next().ok_or(InvalidSquare)? as u8;
+
+        if (b'a'..=b'h').contains(&file) && (b'1'..=b'8').contains(&rank) {
+            file -= b'a';
+            rank -= b'1';
+        } else {
+            return Err(InvalidSquare);
+        }
+
+        Square::try_from(((rank * 8) + file) as usize)
     }
 }
 
