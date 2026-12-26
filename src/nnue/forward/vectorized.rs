@@ -59,14 +59,14 @@ pub fn propagate_l1(ft_out: &Aligned<[u8; L1]>, bucket: usize, parameters: &Para
         #[cfg(target_feature = "avx512vnni")]
         let mut pre_b = Aligned::new([simd::zeroed(); L2_LANES]);
 
-        let mut pairs = packed.chunks_exact(2);
+        let (pairs, remainder) = packed.as_chunks::<2>();
 
-        for (pair_index, pair) in (&mut pairs).enumerate() {
+        for (pair_index, pair) in pairs.iter().enumerate() {
             let index1 = pair_index * 2;
             let index2 = index1 + 1;
 
-            let input1 = simd::splat_i32(*pair.get_unchecked(0));
-            let input2 = simd::splat_i32(*pair.get_unchecked(1));
+            let input1 = simd::splat_i32(pair[0]);
+            let input2 = simd::splat_i32(pair[1]);
 
             let weights1 = parameters.l1_weights[bucket].as_ptr().add(index1 * L2 * CHUNKS);
             let weights2 = parameters.l1_weights[bucket].as_ptr().add(index2 * L2 * CHUNKS);
@@ -95,7 +95,7 @@ pub fn propagate_l1(ft_out: &Aligned<[u8; L1]>, bucket: usize, parameters: &Para
             pre_activations[lane] = simd::add_i32(pre_activations[lane], pre_b[lane]);
         }
 
-        if let Some(last) = pairs.remainder().first() {
+        if let Some(last) = remainder.first() {
             let index = packed.len() - 1;
             let input = simd::splat_i32(*last);
             let weights = parameters.l1_weights[bucket].as_ptr().add(index * L2 * CHUNKS);
