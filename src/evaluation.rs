@@ -92,7 +92,7 @@ impl Board {
             material += self.state.pieces[piece].count_bits() as i32 * piece_scale(piece);
         }
 
-        static_eval * (24058 + material) / 32768 * (197 - self.state.half_move_clock as i32) / 197
+        static_eval * (24044 + material) / 32768 * (195 - self.state.half_move_clock as i32) / 195
     }
 }
 
@@ -101,8 +101,8 @@ pub fn piece_scale(piece: Piece) -> i32 {
         Piece::Pawn => 56,
         Piece::Knight => 416,
         Piece::Bishop => 443,
-        Piece::Rook => 647,
-        Piece::Queen => 1274,
+        Piece::Rook => 653,
+        Piece::Queen => 1263,
         Piece::King => 0,
     }
 }

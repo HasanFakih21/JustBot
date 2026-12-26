@@ -10,7 +10,7 @@ pub type PieceToHistory<T> = [[T; 64]; 13];
 pub struct QuietHistory(Box<[[[FromToHistory<i16>; 2]; 2]; 2]>);
 
 impl QuietHistory {
-    const MAX_HISTORY: i32 = 8386;
+    const MAX_HISTORY: i32 = 8377;
 
     pub fn new() -> Self {
         Self(zeroed_box())
@@ -43,7 +43,7 @@ impl QuietHistory {
 pub struct NoisyHistory(Box<PieceToHistory<[[i16; 2]; 7]>>);
 
 impl NoisyHistory {
-    const MAX_HISTORY: i32 = 8985;
+    const MAX_HISTORY: i32 = 8929;
 
     pub fn new() -> Self {
         Self(zeroed_box())
@@ -77,7 +77,7 @@ impl NoisyHistory {
 pub struct ContinuationHistory(Box<[PieceToHistory<PieceToHistory<i16>>; 2]>);
 
 impl ContinuationHistory {
-    pub const MAX_HISTORY: i32 = 7599;
+    pub const MAX_HISTORY: i32 = 7650;
 
     pub fn new() -> Self {
         Self(zeroed_box())
@@ -117,7 +117,7 @@ impl ContinuationHistory {
 pub struct ContinuationCorrectionHistory(Box<PieceToHistory<PieceToHistory<i16>>>);
 
 impl ContinuationCorrectionHistory {
-    pub const MAX_HISTORY: i32 = 12157;
+    pub const MAX_HISTORY: i32 = 12097;
 
     pub fn new() -> Self {
         Self(zeroed_box())
@@ -152,7 +152,7 @@ impl ContinuationCorrectionHistory {
 pub struct CorrectionHistory(Box<[[AtomicI16; Self::SIZE]; 2]>);
 
 impl CorrectionHistory {
-    const MAX_HISTORY: i32 = 11706;
+    const MAX_HISTORY: i32 = 11609;
 
     const SIZE: usize = 16384;
     const MASK: usize = Self::SIZE - 1;
@@ -186,7 +186,7 @@ impl CorrectionHistory {
 pub struct PawnHistory(Box<[PieceToHistory<i16>; Self::SIZE]>);
 
 impl PawnHistory {
-    const MAX_HISTORY: i32 = 7941;
+    const MAX_HISTORY: i32 = 8056;
 
     const SIZE: usize = 512;
     const MASK: usize = Self::SIZE - 1;

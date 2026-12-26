@@ -60,11 +60,11 @@ impl Piece {
 
     pub const fn value(&self) -> i32 {
         match self {
-            Self::Pawn => 109,
+            Self::Pawn => 111,
             Self::Knight => 321,
-            Self::Bishop => 335,
-            Self::Rook => 512,
-            Self::Queen => 923,
+            Self::Bishop => 332,
+            Self::Rook => 508,
+            Self::Queen => 932,
             Self::King => 0,
         }
     }

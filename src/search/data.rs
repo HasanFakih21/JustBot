@@ -179,7 +179,7 @@ impl SearchData {
 
     pub fn update_correction_histories(&mut self, diff: i32, depth: i32, ply: isize) {
         let stm = self.board.state.side_to_move;
-        let bonus = (198 * depth * diff / 130).clamp(-4385, 2335);
+        let bonus = (198 * depth * diff / 128).clamp(-4463, 2356);
         self.corrhistory().pawn.update(stm, self.board.state.keys.pawn, bonus);
         self.corrhistory().non_pawn[Side::White].update(stm, self.board.state.keys.non_pawn[Side::White], bonus);
         self.corrhistory().non_pawn[Side::Black].update(stm, self.board.state.keys.non_pawn[Side::Black], bonus);
@@ -232,7 +232,7 @@ impl SearchData {
                     0
                 }
             })
-            / 62
+            / 61
     }
 
     pub fn conthistory(&self, m: Move, ply: isize, index: isize) -> i32 {

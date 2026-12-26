@@ -107,7 +107,7 @@ impl MovePicker {
 
             // Bonus for promotions
             if mv.kind().is_queen_promotion() {
-                score += 5142;
+                score += 5247;
             }
 
             let piece = data.board.piece_at_square(mv.from());
@@ -133,12 +133,12 @@ impl MovePicker {
             let piece = data.board.piece_at_square(mv.from());
             let to = mv.to();
 
-            entry.score = 1036 * data.quiet_history.get(threats, side, mv) / 1024
-                + 1128 * data.pawn_history.get(data.board.state.keys.pawn, piece, to) / 1024
-                + 1573 * data.conthistory(mv, ply, 1) / 1024
-                + 1119 * data.conthistory(mv, ply, 2) / 1024
-                + 1063 * data.conthistory(mv, ply, 4) / 1024
-                + 9644 * data.board.is_direct_check(mv) as i32;
+            entry.score = 1019 * data.quiet_history.get(threats, side, mv) / 1024
+                + 1115 * data.pawn_history.get(data.board.state.keys.pawn, piece, to) / 1024
+                + 1571 * data.conthistory(mv, ply, 1) / 1024
+                + 1120 * data.conthistory(mv, ply, 2) / 1024
+                + 1062 * data.conthistory(mv, ply, 4) / 1024
+                + 9621 * data.board.is_direct_check(mv) as i32;
         }
     }
 
