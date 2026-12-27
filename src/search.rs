@@ -554,7 +554,7 @@ pub fn search<Node: NodeType>(
                 && !is_direct_check
                 && !is_win(beta)
                 && is_quiet
-                && move_count as i32 > (2951 + (1296 + 262 * improving as i32) * depth * depth) / 1024
+                && move_count as i32 > (2951 + 2062 * improving as i32 + 1296 * depth * depth) / 1024
             {
                 skip_quiets = true;
                 continue;
