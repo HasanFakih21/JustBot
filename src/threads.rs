@@ -67,7 +67,7 @@ impl SearchThreads {
         let mut threads = Vec::new();
         for w in self.workers.iter() {
             let Response::Search(search_result) = w.result.recv().expect("Worker not found") else {
-                panic!("Should have recieved a search response here");
+                panic!("Should have received a search response here");
             };
 
             if !search_result.best_move.m.is_null()
