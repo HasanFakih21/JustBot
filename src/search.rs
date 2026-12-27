@@ -570,6 +570,15 @@ pub fn search<Node: NodeType>(
                 continue;
             }
 
+            // Bad Noisy Futility Pruning (BNFP)
+            if !in_check
+                && depth < 10
+                && move_picker.stage() == Stage::BadNoisy
+                && static_eval + 85 * depth + 25 <= alpha
+            {
+                break;
+            }
+
             // History Pruning (HP)
             if !in_check && is_quiet && depth <= 6 && history < -1508 * depth {
                 continue;
