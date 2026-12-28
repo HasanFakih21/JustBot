@@ -629,7 +629,7 @@ pub fn search<Node: NodeType>(
                 }
             }
         } else if !Node::PV || move_count > 1 {
-            let reduced_depth = new_depth - (r >= 2048) as i32;
+            let reduced_depth = (new_depth - (r >= 2048) as i32).max(1).min(new_depth);
             score = -search::<NonPV>(data, reduced_depth, -alpha - 1, -alpha, ply + 1, !cutnode);
         }
 
