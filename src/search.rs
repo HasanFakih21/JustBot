@@ -611,6 +611,8 @@ pub fn search<Node: NodeType>(
             r -= 451 * history / 4096;
             r += 432;
 
+            r += 500 * data.stack[ply - 1].reduction.is_some_and(|parent_r| parent_r > r) as i32;
+
             let reduction = r / 1024;
             let reduced_depth = (new_depth - reduction).max(1) + Node::PV as i32;
 
