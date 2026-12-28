@@ -913,6 +913,7 @@ pub fn quiesce<Node: NodeType>(data: &mut SearchData, mut alpha: i32, beta: i32,
 
     let mut move_picker = MovePicker::new(tt_move, None);
     let mut move_count = 0;
+    let mut searched_moves = 0;
     let mut bound = Bound::Upper;
     let mut best_move: Option<Move> = None;
     let skip_quiets = !in_check;
@@ -926,7 +927,7 @@ pub fn quiesce<Node: NodeType>(data: &mut SearchData, mut alpha: i32, beta: i32,
 
         if !is_loss(best_score) {
             // Late Move Pruning (LMP)
-            if move_count >= 3 && !data.board.is_direct_check(m) {
+            if searched_moves >= 2 && !data.board.is_direct_check(m) {
                 break;
             }
 
@@ -939,6 +940,8 @@ pub fn quiesce<Node: NodeType>(data: &mut SearchData, mut alpha: i32, beta: i32,
         data.make_move(m, ply);
         let score = -quiesce::<Node>(data, -beta, -alpha, ply + 1);
         data.unmake_move();
+
+        searched_moves += 1;
 
         if data.shared.status.get() == Status::STOPPED {
             return Score::TIMEOUT;
