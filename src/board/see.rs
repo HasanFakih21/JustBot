@@ -67,7 +67,7 @@ impl Board {
                 break;
             }
 
-            // Update possble revealed sliding attackers
+            // Update possible revealed sliding attackers
             if matches!(attacker, Piece::Bishop | Piece::Queen | Piece::Pawn) {
                 attackers |= bishop_attacks(m.to(), occupancies) & diagonals;
             }
