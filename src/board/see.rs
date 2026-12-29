@@ -83,8 +83,8 @@ impl Board {
     }
 
     fn move_loss(&self, m: Move) -> i32 {
-        if m.is_promotion() {
-            return unsafe { m.promoted_piece().unwrap_unchecked().value() };
+        if let Some(piece) = m.promoted_piece() {
+            return piece.value();
         }
 
         if let OptionPiece::Some(piece) = self.piece_at_square(m.from()) {
