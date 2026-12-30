@@ -136,11 +136,11 @@ pub fn search_runner(data: &mut SearchData) {
 
         let multiplier = || {
             let ratio = data.root_moves[0].nodes as f32 / data.nodes() as f32;
-            let node_tm = (3.055 - ratio * 2.38).max(0.548);
+            let node_tm = (3.076 - ratio * 2.371).max(0.545);
 
             let diff = (data.prev_score - best_score) as f32;
-            let score_trend = (0.752 + 0.052 * diff).clamp(0.739, 1.581);
-            let m_stability = (1.223 - 0.045 * move_stability as f32).max(0.84);
+            let score_trend = (0.75 + 0.051 * diff).clamp(0.743, 1.572);
+            let m_stability = (1.222 - 0.044 * move_stability as f32).max(0.838);
 
             node_tm * score_trend * m_stability
         };

@@ -31,12 +31,12 @@ impl TimeManager {
     pub fn new(limit: Limit, full_moves: usize, overhead: u64) -> TimeManager {
         let (soft_bound, hard_bound) = match limit {
             Limit::Fischer(main, inc) => {
-                let soft_scale = 0.063 - 0.048 * (-0.035 * full_moves as f64).exp();
-                let hard_scale = 0.74;
+                let soft_scale = 0.063 - 0.048 * (-0.036 * full_moves as f64).exp();
+                let hard_scale = 0.732;
                 let max_time = main.saturating_sub(overhead);
 
-                let soft = (soft_scale * max_time as f64 + inc as f64 * 0.771) as u64;
-                let hard = (hard_scale * max_time as f64 + inc as f64 * 0.771) as u64;
+                let soft = (soft_scale * max_time as f64 + inc as f64 * 0.768) as u64;
+                let hard = (hard_scale * max_time as f64 + inc as f64 * 0.768) as u64;
 
                 (
                     Some(Duration::from_millis(soft.min(max_time))),
