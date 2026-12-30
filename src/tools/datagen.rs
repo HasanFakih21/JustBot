@@ -76,7 +76,7 @@ fn generate_random_opening(
     let Some(best_move) = data.best_move.as_ref() else { return Err(BadRandomBoard) };
     let score = normalize_score(best_move.score, &data.board);
 
-    if score.abs() > 400 || score.abs() < 50 {
+    if score.abs() > 600 || score.abs() < 50 {
         return Err(BadRandomBoard);
     }
 
