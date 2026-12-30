@@ -40,7 +40,7 @@ mod simd {
 
 const SCALE: i32 = 400;
 
-const L1: usize = 1024;
+const L1: usize = 1536;
 const L2: usize = 16;
 const L3: usize = 32;
 
