@@ -984,6 +984,10 @@ pub fn quiesce<Node: NodeType>(data: &mut SearchData, mut alpha: i32, beta: i32,
             .update(piece, to, captured, data.board.threats(), 117);
     }
 
+    if best_score >= beta && !is_decisive(best_score) && !is_decisive(beta) {
+        best_score = ilerp::<1024>(best_score, beta, 500);
+    }
+
     data.shared.tt.add_entry(
         best_move.unwrap_or(Move::NONE),
         best_score,
