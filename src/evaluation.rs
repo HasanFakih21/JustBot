@@ -2,7 +2,6 @@ use std::cmp::max;
 
 use crate::attacks::BETWEEN;
 use crate::board::Board;
-#[cfg(not(feature = "datagen"))]
 use crate::search::data::SearchData;
 use crate::types::{BitBoard, Piece, Square, ZOBRIST, cuckoo};
 
@@ -108,7 +107,7 @@ pub fn adjust_eval(data: &SearchData, raw_eval: i32, correction: i32) -> i32 {
 }
 
 #[cfg(feature = "datagen")]
-pub fn adjust_eval(data: &SearchData, raw_eval: i32, correction: i32) -> i32 {
+pub fn adjust_eval(_data: &SearchData, raw_eval: i32, correction: i32) -> i32 {
     raw_eval + correction
 }
 
