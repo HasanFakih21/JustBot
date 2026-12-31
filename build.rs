@@ -5,7 +5,7 @@ use std::{
 };
 
 const BASE_URL: &str = "https://github.com/HasanFakih21/JustBot-Networks/releases/download/Networks";
-const NETWORK_NAME: &str = "1235b16ib-1536ml.nnue";
+const NETWORK_NAME: &str = "1235c32ib-1536ml.nnue";
 
 fn main() {
     set_model_env_var();
