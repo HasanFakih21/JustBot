@@ -55,13 +55,13 @@ pub fn search_runner(data: &mut SearchData) {
 
     let mut depth = 1;
     let mut best_score = 0;
+    let mut average_score = data.prev_score;
     let mut reduction = 0;
 
     data.best_move = None;
     data.completed_depth = 0;
     data.root_depth = 0;
     data.sel_depth = 0;
-    data.optimism = [0; 2];
 
     if data.root_moves.is_empty() {
         return;
@@ -85,6 +85,10 @@ pub fn search_runner(data: &mut SearchData) {
             break;
         }
 
+        let optimism = 150 * average_score / (average_score.abs() + 170);
+        data.optimism[data.board.state.side_to_move] = optimism;
+        data.optimism[!data.board.state.side_to_move] = -optimism;
+
         let score = search::<Root>(data, (depth - reduction).max(1), alpha, beta, 0, false);
 
         if data.shared.status.get() == Status::STOPPED {
@@ -107,6 +111,8 @@ pub fn search_runner(data: &mut SearchData) {
             reduction = (reduction + 1).min(3);
             continue;
         }
+
+        average_score = (average_score + score) / 2;
 
         data.completed_depth = depth;
         data.sel_depth = 0;
@@ -156,10 +162,6 @@ pub fn search_runner(data: &mut SearchData) {
         delta = 25;
         alpha = (score - delta).max(-Score::INFINITY);
         beta = (score + delta).min(Score::INFINITY);
-
-        let optimism = 150 * data.root_moves[0].average_score / (data.root_moves[0].average_score.abs() + 200);
-        data.optimism[data.board.state.side_to_move] = optimism;
-        data.optimism[!data.board.state.side_to_move] = -optimism;
     }
 
     if matches!(data.report, Report::Minimal | Report::Full) {
@@ -671,12 +673,6 @@ pub fn search<Node: NodeType>(
                     } else if score >= beta {
                         root_move.display_score = beta;
                         root_move.lowerbound = true;
-                    } else {
-                        if root_move.average_score == -Score::INFINITY {
-                            root_move.average_score = score;
-                        } else {
-                            root_move.average_score = (root_move.average_score + score) / 2;
-                        }
                     }
 
                     root_move.pv.commit(&data.pv.inner[1][..data.pv.len[1]]);

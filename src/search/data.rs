@@ -370,7 +370,6 @@ pub struct RootMove {
     pub lowerbound: bool,
     pub searched_depth: i32,
     pub sel_depth: i32,
-    pub average_score: i32,
 }
 
 impl Default for RootMove {
@@ -386,7 +385,6 @@ impl Default for RootMove {
             lowerbound: false,
             searched_depth: 0,
             sel_depth: 0,
-            average_score: -Score::INFINITY,
         }
     }
 }
