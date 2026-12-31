@@ -597,19 +597,19 @@ pub fn search<Node: NodeType>(
         // Late Move Reductions (LMR)
         if depth >= 2 && move_count > 1 {
             let mut r = LMR_TABLE[is_quiet as usize][depth.min(127) as usize][move_count.min(63)];
-            r -= (1345 * correction.abs() + 448 * data.stack[ply - 1].complexity) / 1024;
-            r += 1231 * cutnode as i32;
-            r += 1927 * (cutnode && tt_move.is_none()) as i32;
-            r -= 1198 * tt_was_pv as i32;
-            r -= 564 * (tt_pv && tt_score.is_some_and(|s| s > alpha)) as i32;
-            r -= 554 * (tt_pv && tt_depth.is_some_and(|d| d >= depth)) as i32;
-            r -= 891 * is_direct_check as i32;
-            r += 189 * !improving as i32;
-            r += 480 * (tt_score.is_some_and(|s| s <= alpha)) as i32;
-            r += 283 * (tt_depth.is_some_and(|d| d < depth)) as i32;
-            r += 508 * (data.stack[ply + 1].num_fail_highs > 2) as i32;
-            r -= 451 * history / 4096;
-            r += 432;
+            r -= (1311 * correction.abs() + 478 * data.stack[ply - 1].complexity) / 1024;
+            r += 1242 * cutnode as i32;
+            r += 1977 * (cutnode && tt_move.is_none()) as i32;
+            r -= 1203 * tt_was_pv as i32;
+            r -= 567 * (tt_pv && tt_score.is_some_and(|s| s > alpha)) as i32;
+            r -= 555 * (tt_pv && tt_depth.is_some_and(|d| d >= depth)) as i32;
+            r -= 906 * is_direct_check as i32;
+            r += 196 * !improving as i32;
+            r += 481 * (tt_score.is_some_and(|s| s <= alpha)) as i32;
+            r += 281 * (tt_depth.is_some_and(|d| d < depth)) as i32;
+            r += 535 * (data.stack[ply + 1].num_fail_highs > 2) as i32;
+            r -= 438 * history / 4096;
+            r += 431;
 
             let reduction = r / 1024;
             let reduced_depth = (new_depth - reduction).max(1) + Node::PV as i32;
