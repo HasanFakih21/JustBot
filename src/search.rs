@@ -312,7 +312,18 @@ pub fn search<Node: NodeType>(
         0
     };
 
+    let static_eval_diff = if in_check {
+        0
+    } else if data.stack[ply - 1].eval != Score::NONE {
+        static_eval + data.stack[ply - 1].eval
+    } else if data.stack[ply - 3].eval != Score::NONE {
+        static_eval + data.stack[ply - 3].eval
+    } else {
+        0
+    };
+
     let improving = improvement > 0;
+    let opponent_worsening = static_eval_diff > 0;
 
     if !Node::ROOT && !in_check && !excluded && data.stack[ply - 1].eval != Score::NONE {
         // Update History Based on Evaluation Difference
@@ -355,7 +366,7 @@ pub fn search<Node: NodeType>(
     if !tt_pv
         && !in_check
         && !excluded
-        && static_eval >= beta + 90 * depth + 7 * depth * depth - 75 * improving as i32
+        && static_eval >= beta + 90 * depth + 7 * depth * depth - 75 * improving as i32 - 30 * opponent_worsening as i32
         && !is_decisive(beta)
         && !is_decisive(static_eval)
     {
