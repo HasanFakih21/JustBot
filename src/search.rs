@@ -373,7 +373,7 @@ pub fn search<Node: NodeType>(
         && static_eval >= beta + (215 - 1235 * depth / 128 - 68 * improving as i32).max(0)
         && !data.stack[ply - 1].m.is_null()
     {
-        let r = 7 + 140 * depth / 623 + ((static_eval - beta) / 256).clamp(0, 4);
+        let r = (7168 + 230 * depth + 4 * (static_eval - beta).clamp(0, 1024)) / 1024;
         data.stack[ply].conthistory = data.stack.sentinel();
         data.stack[ply].contcorrhistory = data.stack.sentinel();
         data.stack[ply].m = Move::NONE;
