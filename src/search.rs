@@ -335,18 +335,12 @@ pub fn search<Node: NodeType>(
         }
 
         // Hindsight Extension
-        if depth < MAX_PLY as i32
-            && data.stack[ply - 1].reduction.is_some_and(|r| r >= 3249)
-            && static_eval + data.stack[ply - 1].eval <= 5
-        {
+        if depth < MAX_PLY as i32 && data.stack[ply - 1].reduction.is_some_and(|r| r >= 3249) && static_eval_diff <= 5 {
             depth += 1;
         }
 
         // Hindsight Reduction
-        if depth >= 2
-            && data.stack[ply - 1].reduction.is_some_and(|r| r >= 2093)
-            && static_eval + data.stack[ply - 1].eval >= 214
-        {
+        if depth >= 2 && data.stack[ply - 1].reduction.is_some_and(|r| r >= 2093) && static_eval_diff >= 214 {
             depth -= 1;
         }
     }
