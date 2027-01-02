@@ -21,7 +21,6 @@ pub struct MovePicker {
     bad_noisy: StackVec<Move, 256>,
     threshold: Option<i32>,
     bad_index: usize,
-    noisy_count: usize,
 }
 
 impl MovePicker {
@@ -33,7 +32,6 @@ impl MovePicker {
             stage: if tt_move.is_some() { Stage::HashMove } else { Stage::FirstNoisy },
             bad_noisy: StackVec::new(),
             bad_index: 0,
-            noisy_count: 0,
         }
     }
 
@@ -67,7 +65,6 @@ impl MovePicker {
                     continue;
                 }
 
-                self.noisy_count += 1;
                 return Some(best_entry.mv);
             }
 
